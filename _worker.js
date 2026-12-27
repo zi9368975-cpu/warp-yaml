@@ -1506,6 +1506,27 @@ proxy-groups:
   # 其余成员按「国家代码升序 → 住宅优先于机房 → 序号数值升序」排序后再添加（避免多国节点交错）；
   # 选中任一落地节点即链式：🚀 节点选择（WARP 载体，见节点块的 dialer-proxy）→ VPN Gate OpenVPN 出口
   # 注意：mihomo 的 openvpn 出站只支持 TCP，VPN Gate 侧也只发 IPv4（节点块里 udp: true 仅为内核 outbound 宣告）
+  - name: "🇯🇵 日本家宽"
+    type: url-test
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 50
+    include-all-proxies: true
+    filter: "日本-住宅"
+    empty-fallback: DIRECT
+  - name: "🇰🇷 韩国家宽"
+    type: url-test
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 50
+    include-all-proxies: true
+    filter: "韩国-住宅"
+    empty-fallback: DIRECT
+  - name: "🌍 其他家宽"
+    type: select
+    include-all-proxies: true
+    filter: "(?<!日本|韩国)-住宅"
+    empty-fallback: DIRECT
   - name: "🏠 落地选择"
     type: select
     proxies: __LANDING_PROXIES__
@@ -2610,7 +2631,8 @@ function renderLandingProxies(vpnGateNames) {
         .map(normalizeVpnGateName)
         .filter((text) => text !== "")
         .sort(compareVpnGateNames);
-    const items = [JSON.stringify("🚀 节点选择")];
+    const items = [JSON.stringify("🚀 节点选择")];     
+    if (sorted.length) items.push(JSON.stringify("🇯🇵 日本家宽"), JSON.stringify("🇰🇷 韩国家宽"), JSON.stringify("🌍 其他家宽"));
     for (const text of sorted) {
         items.push(JSON.stringify(text));
     }
@@ -3771,6 +3793,17 @@ function logVpnGatePoolStats(kvCount, upstreamCount, mergedNodes) {
  * @param {object} env Worker 环境（需含 KV）
  * @returns {Promise<object[]>} 带 name 的落地节点数组（可能为空）
  */
+async function filterPureNodes(nodes) { 
+        try {        
+        const hosts = [...new Set(nodes.map((n) => n.host))];         
+        const r = await fetch("http://ip-api.com/batch?fields=query,hosting,proxy", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(hosts.map((h) => ({ query: h }))) });         
+        if (!r.ok) return nodes;         
+        const arr = await r.json();         
+        const pure = new Set(arr.filter((x) => !x.hosting && !x.proxy).map((x) => x.query));         
+        const out = nodes.filter((n) => pure.has(n.host));         
+        return out.length ? out : nodes;     
+    } catch { return nodes; }
+}
 async function loadVPNGatePool(env) {
     // 1) 库存与上游并行；两步各自吞错，互不拖累
     const [cached, csv] = await Promise.all([
@@ -3791,7 +3824,7 @@ async function loadVPNGatePool(env) {
     // 4) 上游失败：不动 KV（不覆盖、不写空池），只用库存兜底
     if (!fresh.length) {
         logVpnGatePoolStats(stock.length, 0, stock);
-        return stock;
+        return filterPureNodes(stock);
     }
 
     // 3) 上游成功：先把最新版原样写入库存（不设 TTL、不写合并结果），再合并下发
@@ -3807,7 +3840,7 @@ async function loadVPNGatePool(env) {
         merged = stock;
     }
     logVpnGatePoolStats(stock.length, fresh.length, merged);
-    return merged;
+    return filterPureNodes(merged);
 }
 
 /* ============================================================================
