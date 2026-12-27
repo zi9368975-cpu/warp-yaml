@@ -1508,6 +1508,14 @@ proxy-groups:
   # 其余成员按「国家代码升序 → 住宅优先于机房 → 序号数值升序」排序后再添加（避免多国节点交错）；
   # 选中任一落地节点即链式：🚀 节点选择（WARP 载体，见节点块的 dialer-proxy）→ VPN Gate OpenVPN 出口
   # 注意：mihomo 的 openvpn 出站只支持 TCP，VPN Gate 侧也只发 IPv4（节点块里 udp: true 仅为内核 outbound 宣告）
+  - name: "⚡ 家宽自动"
+    type: url-test
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 50
+    include-all-proxies: true
+    filter: "住宅"
+    empty-fallback: DIRECT
   - name: "🇯🇵 日本家宽"
     type: url-test
     url: "https://www.gstatic.com/generate_204"
@@ -2634,7 +2642,7 @@ function renderLandingProxies(vpnGateNames) {
         .filter((text) => text !== "")
         .sort(compareVpnGateNames);
     const items = [];     
-    if (sorted.length) items.push(JSON.stringify("🇯🇵 日本家宽"), JSON.stringify("🇰🇷 韩国家宽"), JSON.stringify("🌍 其他家宽"));
+    if (sorted.length) items.push(JSON.stringify("⚡ 家宽自动"), JSON.stringify("🇯🇵 日本家宽"), JSON.stringify("🇰🇷 韩国家宽"), JSON.stringify("🌍 其他家宽"));
     else items.push(JSON.stringify("🚀 节点选择"));
     for (const text of sorted) {
         items.push(JSON.stringify(text));
