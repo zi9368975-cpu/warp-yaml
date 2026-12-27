@@ -1494,10 +1494,12 @@ proxy-groups:
   # 主选择器：默认跟随「⚡ 自动选择」，也可手选具体节点或 DIRECT
   - name: "🚀 节点选择"
     type: select
+    hidden: true
     proxies: ["⚡ 自动选择", __NODE_NAMES__, DIRECT]
   # 延迟自动测速：全部节点里挑当前最快的
   - name: "⚡ 自动选择"
     type: url-test
+    hidden: true
     url: "https://www.gstatic.com/generate_204"
     interval: 150
     tolerance: 50
@@ -2631,8 +2633,9 @@ function renderLandingProxies(vpnGateNames) {
         .map(normalizeVpnGateName)
         .filter((text) => text !== "")
         .sort(compareVpnGateNames);
-    const items = [JSON.stringify("🚀 节点选择")];     
+    const items = [];     
     if (sorted.length) items.push(JSON.stringify("🇯🇵 日本家宽"), JSON.stringify("🇰🇷 韩国家宽"), JSON.stringify("🌍 其他家宽"));
+    else items.push(JSON.stringify("🚀 节点选择"));
     for (const text of sorted) {
         items.push(JSON.stringify(text));
     }
